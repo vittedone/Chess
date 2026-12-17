@@ -59,8 +59,12 @@ class LiveTest(unittest.TestCase):
         self.wait_for(panel.layer.isVisible)
         panel.pause.click()
         self.assertFalse(panel.layer.isVisible())
+        panel.practice.restart()
+        self.assertTrue(panel.paused)
+        self.assertIsNone(panel.vision_job)
         panel.pause.click()
         self.wait_for(panel.layer.isVisible)
+        self.assertEqual(panel.current.fen(), chess.STARTING_FEN)
 
 
 if __name__ == "__main__":

@@ -129,15 +129,21 @@ class Overlay(Panel):
         self.move_aside()
 
     def move_aside(self):
-        screen, rect = logical_rect(self.area)
+        try:
+            screen, rect = logical_rect(self.area)
+        except ValueError as exc:
+            self.detach()
+            self.message(str(exc), "warn")
+            return
         available = screen.availableGeometry()
         frame = self.frameGeometry()
         if not frame.intersects(rect):
             return
+        top = max(available.y(), min(frame.y(), available.bottom() - frame.height()))
         if available.right() - rect.right() > frame.width() + 12:
-            self.move(rect.right() + 12, max(available.y(), min(frame.y(), available.bottom() - frame.height())))
+            self.move(rect.right() + 12, top)
         elif rect.left() - available.left() > frame.width() + 12:
-            self.move(rect.left() - frame.width() - 12, max(available.y(), min(frame.y(), available.bottom() - frame.height())))
+            self.move(rect.left() - frame.width() - 12, top)
         else:
             for other in QApplication.screens():
                 if other != screen:
@@ -146,7 +152,8 @@ class Overlay(Panel):
 
     def toggle_pause(self):
         if self.paused:
-            self.attach(self.area, self.training, first=False)
+            area = self.practice.view.area() if self.training else self.area
+            self.attach(area, self.training, first=False)
         else:
             self.paused = True
             self.suspend()
@@ -194,7 +201,8 @@ class Overlay(Panel):
             # Undo and restart explicitly restore the history. Subsequent moves
             # still have to be observed and verified from screen pixels.
             self.tracker.board = self.practice.view.board.copy()
-            self.attach(self.practice.view.area(), training=True, first=False)
+            if not self.paused:
+                self.attach(self.practice.view.area(), training=True, first=False)
 
     def practice_moved(self):
         if self.training and not self.paused:
@@ -220,7 +228,15 @@ class Overlay(Panel):
         dialog.resize(540, 130)
         dialog.setOkButtonText("Применить")
         dialog.setCancelButtonText("Отмена")
-        if not dialog.exec():
+        # A modal dialog may partially cover the board. Do not feed it to vision.
+        running = self.timer.isActive()
+        self.timer.stop()
+        try:
+            accepted = dialog.exec()
+        finally:
+            if running:
+                self.timer.start()
+        if not accepted:
             return
         tracker = PositionTracker()
         try:
