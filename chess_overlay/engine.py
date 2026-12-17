@@ -28,8 +28,8 @@ class Suggestion:
 def format_score(score: chess.engine.Score) -> str:
     """Positive means an advantage for the side choosing the move."""
     if score.is_mate():
-        return f"М{score.mate():+d}"
-    return f"{score.score() / 100:+.2f}".replace(".", ",")
+        return f"M{score.mate():+d}"
+    return f"{score.score() / 100:+.2f}"
 
 
 class Analyst:
@@ -39,7 +39,7 @@ class Analyst:
 
     def analyse(self, board: chess.Board, seconds: float) -> list[Suggestion]:
         if not board.is_valid():
-            raise ValueError("Некорректная позиция.")
+            raise ValueError("Invalid position.")
         if board.is_game_over():
             return []
         try:

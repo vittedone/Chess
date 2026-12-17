@@ -29,7 +29,7 @@ def logical_rect(area: Area):
             side = round(area.size / ratio)
             return screen, QRect(bounds.x() + round(dx / ratio), bounds.y() + round(dy / ratio),
                                  side, side)
-    raise ValueError("Экран отключён. Повторите поиск доски.")
+    raise ValueError("Display disconnected. Click Find board again.")
 
 
 def from_logical(screen, rect: QRect) -> Area:
@@ -158,4 +158,4 @@ class Selector(QWidget):
                 painter.fillRect(bar, QColor("#172535"))
                 painter.setPen(QColor("white"))
                 painter.drawText(bar, Qt.AlignmentFlag.AlignCenter,
-                                 "Выделите доску от угла до угла без рамки     •     Esc для отмены")
+                                 "Drag from corner to corner, excluding the border    •    Esc to cancel")

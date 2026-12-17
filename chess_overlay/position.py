@@ -7,7 +7,7 @@ import chess
 
 def _placement(cells: str) -> str:
     if not isinstance(cells, str) or not re.fullmatch(r"[PNBRQKpnbrqk.]{64}", cells):
-        raise ValueError("Не удалось распознать все 64 клетки доски.")
+        raise ValueError("Could not read all 64 squares.")
     ranks = "/".join(cells[i : i + 8] for i in range(0, 64, 8))
     return re.sub(r"\.+", lambda match: str(len(match[0])), ranks)
 
@@ -54,20 +54,25 @@ class PositionTracker:
     def set_fen(self, fen: str) -> chess.Board:
         """Accept standard full FEN or omit both move counters."""
         if not isinstance(fen, str) or len(fen.split()) not in (4, 6):
-            raise ValueError("В FEN нужны расстановка, очередь хода, рокировки и поле взятия на проходе.")
+            raise ValueError(
+                "FEN requires piece placement, the side to move, castling rights "
+                "and the en passant target square."
+            )
         try:
             board = chess.Board(fen)
         except ValueError as exc:
-            raise ValueError("Ошибка формата FEN. Проверьте все поля.") from exc
+            raise ValueError("Invalid FEN format. Check each field.") from exc
         if not board.is_valid():
-            raise ValueError("Недопустимая позиция в FEN. Проверьте фигуры, очередь хода и права.")
+            raise ValueError(
+                "Invalid FEN position. Check the pieces, side to move and castling rights."
+            )
         self.board = board
         return board
 
     def update(self, cells: str, turn: bool | None = None) -> chess.Board:
         """Read a8..h1. An explicit side permits resync after a gap in history."""
         if turn is not None and not isinstance(turn, bool):
-            raise ValueError("Выберите, чей ход — белых или чёрных.")
+            raise ValueError("Select White or Black as the side to move.")
 
         target = chess.Board(f"{_placement(cells)} w - - 0 1")
         if self.board is not None:
@@ -89,15 +94,15 @@ class PositionTracker:
             if target.is_valid():
                 valid_turns.append(color)
         if not valid_turns:
-            raise ValueError("Недопустимая позиция. Проверьте распознавание фигур и поворот доски.")
+            raise ValueError("Invalid position. Check the detected pieces and board orientation.")
         if turn is None:
             if self.board is not None:
-                raise ValueError("Не удалось проследить ходы. Проверьте доску и выберите, чей ход.")
+                raise ValueError("Lost track of the moves. Check the board and select the side to move.")
             if len(valid_turns) != 1:
-                raise ValueError("Выберите, чей ход — белых или чёрных.")
+                raise ValueError("Select White or Black as the side to move.")
             turn = valid_turns[0]
         if turn not in valid_turns:
-            raise ValueError("Очередь хода не соответствует позиции. Проверьте шах королю.")
+            raise ValueError("Wrong side to move. Select the side whose king is in check.")
 
         # A snapshot does not show whether a king or rook moved earlier, or
         # whether a pawn just advanced two squares. FEN can supply these rights.

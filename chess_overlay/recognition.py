@@ -41,7 +41,7 @@ def _features(rgb: np.ndarray, flipped: bool) -> tuple[np.ndarray, np.ndarray]:
         or min(rgb.shape[:2]) < 128
         or abs(rgb.shape[0] - rgb.shape[1]) > 0.05 * rgb.shape[0]
     ):
-        raise ValueError("Нужен квадратный снимок доски RGB размером от 128 пикселей.")
+        raise ValueError("Use a square RGB image of the board, at least 128 × 128 pixels.")
     method = cv2.INTER_AREA if rgb.shape[0] >= 8 * _SIZE else cv2.INTER_LINEAR
     image = cv2.resize(rgb, (8 * _SIZE, 8 * _SIZE), interpolation=method)
 
@@ -87,15 +87,15 @@ class PieceRecognizer:
         occupied = float(min(activity[:16].min(), activity[48:].min()))
         if occupied < 30 or empty > 0.5 * occupied:
             raise ValueError(
-                "Не вижу начальную расстановку. Верните все фигуры на места "
-                "и выделите доску без рамки."
+                "Starting position not detected. Reset the pieces and select "
+                "the board without its border."
             )
         templates = features[_INDICES, _PAD:-_PAD, _PAD:-_PAD].copy()
         model = cls(templates, empty, occupied)
         pieces, confidence = model._classify(features, activity)
         if pieces != _START or min(confidence) < 0.65:
             raise ValueError(
-                "Не удалось различить фигуры. Увеличьте доску и уберите подсказки."
+                "Could not tell the pieces apart. Enlarge the board and hide any hints."
             )
         return model
 
@@ -164,4 +164,4 @@ class PieceRecognizer:
                     raise ValueError
                 return cls(templates, empty, occupied)
             except (BadZipFile, EOFError, KeyError, TypeError, ValueError) as error:
-                raise ValueError("Повреждены шаблоны фигур. Повторите калибровку.") from error
+                raise ValueError("Could not load the saved pieces. Calibrate again.") from error

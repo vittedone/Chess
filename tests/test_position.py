@@ -64,7 +64,7 @@ class PositionTest(unittest.TestCase):
 
     def test_unspecified_history_needs_turn_and_has_no_rights(self):
         cells = cells_from_board(chess.Board(CASTLING))
-        with self.assertRaisesRegex(ValueError, "чей ход"):
+        with self.assertRaisesRegex(ValueError, "side to move"):
             self.tracker.update(cells)
         self.assertIsNone(self.tracker.board)
         actual = self.tracker.update(cells, chess.BLACK)
@@ -77,7 +77,7 @@ class PositionTest(unittest.TestCase):
         before = played("e4")
         self.assert_tracks(before)
         cells = cells_from_board(played("e4", "e5", "Nf3", "Nc6"))
-        with self.assertRaisesRegex(ValueError, "чей ход"):
+        with self.assertRaisesRegex(ValueError, "side to move"):
             self.tracker.update(cells)
         self.assertEqual(self.tracker.board.fen(), before.fen())
         self.assertEqual(self.tracker.update(cells, chess.WHITE).turn, chess.WHITE)

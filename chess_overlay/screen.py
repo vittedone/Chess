@@ -32,5 +32,5 @@ def locate() -> Area:
             for x, y, side in find_boards(rgb):
                 regions.append(Area(monitor["left"] + x, monitor["top"] + y, side))
     if not regions:
-        raise ValueError("Доска не найдена. Выделите 8 × 8 клеток вручную, без рамки.")
+        raise ValueError("Board not found. Use Select area to mark the 8 × 8 grid without its border.")
     return max(regions, key=lambda a: a.size)

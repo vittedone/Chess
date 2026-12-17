@@ -64,7 +64,7 @@ class RecognitionTests(unittest.TestCase):
     def test_black_at_bottom_calibration_survives_reload(self):
         model = PieceRecognizer.calibrate(letter_board(chess.Board(), True), True)
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "фигуры.dat"
+            path = Path(directory) / "pièces.dat"
             model.save(path)
             restored = PieceRecognizer.load(path)
         board = chess.Board("k7/2Q1Q3/8/8/8/8/2p5/4K3 b - - 0 1")
