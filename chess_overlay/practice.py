@@ -21,7 +21,9 @@ class BoardView(QWidget):
         self.selected = None
 
     def area(self):
-        return from_logical(self.screen(), QRect(self.mapToGlobal(QPoint()), self.size()))
+        screen = self.screen()
+        point = self.mapToGlobal(QPoint()) - screen.geometry().topLeft()
+        return from_logical(screen, QRect(point, self.size()))
 
     def paintEvent(self, _event):
         ratio = self.devicePixelRatioF()
@@ -70,7 +72,7 @@ class Practice(QWidget):
     restarted = Signal()
 
     def __init__(self, side: int):
-        super().__init__()
+        super().__init__(None, Qt.WindowType.WindowStaysOnTopHint)
         self.setWindowTitle("Тренировочная доска")
         self.view = BoardView(side)
         self.status = QLabel()
