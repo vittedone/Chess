@@ -47,6 +47,7 @@ class LiveTest(unittest.TestCase):
                 self.wait_for(panel.layer.isVisible)
             if uci == "d8h4":
                 self.assertEqual(panel.moves_now[0].san, "Qh4#")
+                self.assertEqual(panel.scores[0].text(), "M+1")
             move = chess.Move.from_uci(uci)
             for square in (move.from_square, move.to_square):
                 point = centre(square, panel.flipped, view.width()).toPoint()
@@ -54,6 +55,8 @@ class LiveTest(unittest.TestCase):
             self.wait_for(lambda: panel.current and panel.current.fen() == view.board.fen()
                           and (panel.moves_now or panel.current.is_game_over()))
         self.assertTrue(panel.current.is_checkmate())
+        self.assertEqual(panel.practice.status.text(), "Checkmate")
+        self.assertEqual(panel.status.text(), "Checkmate. Black wins.")
         self.assertFalse(panel.layer.isVisible())
         panel.practice.undo.click()
         self.wait_for(panel.layer.isVisible)

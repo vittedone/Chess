@@ -38,11 +38,13 @@ class ControllerTests(unittest.TestCase):
         self.frame()
         self.assertIsNotNone(self.panel.engine_job)
         self.assertEqual(self.panel.cells, START)
-        item = Suggestion(chess.Move.from_uci("e2e4"), "e4", "+0,27", 16)
+        item = Suggestion(chess.Move.from_uci("e2e4"), "e4", "+0.27", 16)
         self.panel.engine_job.set_result([item])
         self.panel.tick()
         self.display.assert_called_once_with(self.panel.area, False, [item.move])
         self.assertEqual(self.panel.moves[0].text(), "e2 → e4")
+        self.assertEqual(self.panel.scores[0].text(), "+0.27")
+        self.assertIn("White to move", self.panel.status.text())
         self.frame(0.31)
         self.assertIsNone(self.panel.current)
         self.assertFalse(self.panel.moves_now)
@@ -55,7 +57,7 @@ class ControllerTests(unittest.TestCase):
         old.set_running_or_notify_cancel()
         self.board.push_san("e4")
         self.frame()
-        old.set_result([Suggestion(chess.Move.from_uci("e2e4"), "e4", "+0,1", 10)])
+        old.set_result([Suggestion(chess.Move.from_uci("e2e4"), "e4", "+0.10", 10)])
         self.panel.tick()
         self.assertFalse(self.panel.moves_now)
         self.display.assert_not_called()
@@ -74,6 +76,7 @@ class ControllerTests(unittest.TestCase):
         self.assertIsNone(self.panel.vision_job)
         self.assertIsNone(self.panel.engine_job)
         self.assertFalse(self.panel.white.isEnabled())
+        self.assertEqual(self.panel.pause.text(), "Resume")
 
     def test_midgame_waits_for_side_and_can_receive_exact_fen(self):
         for san in ("e4", "e5", "Nf3"):

@@ -1,4 +1,4 @@
-"""Compact Russian-language controls for the desktop assistant."""
+"""Controls and analysis results for the desktop overlay."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
@@ -60,7 +60,7 @@ class Panel(QWidget):
     def __init__(self):
         super().__init__(None, Qt.WindowType.WindowStaysOnTopHint |
                          Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint)
-        self.setWindowTitle("Шахматный оверлей")
+        self.setWindowTitle("Chess Overlay")
         icon = QPixmap.fromImage(piece_image("N", 64))
         self.setWindowIcon(QIcon(icon))
         self.setFixedWidth(376)
@@ -70,19 +70,19 @@ class Panel(QWidget):
         knight = QLabel()
         knight.setPixmap(icon.scaled(32, 32, Qt.AspectRatioMode.KeepAspectRatio,
                                      Qt.TransformationMode.SmoothTransformation))
-        self.pause = button("Пауза", "Остановить захват экрана и убрать стрелки")
+        self.pause = button("Pause")
         self.pause.setEnabled(False)
-        layout.addLayout(row(knight, label("Анализ позиции", "heading"), None, self.pause))
+        layout.addLayout(row(knight, label("Position analysis", "heading"), None, self.pause))
         self.status = QLabel()
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.status.setFixedSize(342, 43)
         layout.addWidget(self.status)
-        self.message("Откройте 2D-доску и запустите поиск или попробуйте тренировку.")
-        self.find = button("Найти доску", "Искать на всех мониторах")
+        self.message("Open a 2D chessboard and click Find board, or try the practice board.")
+        self.find = button("Find board", "Find the largest chessboard across all monitors")
         self.find.setObjectName("primary")
-        self.select = button("Выделить", "Выделить квадрат вручную")
-        self.demo = button("Тренировка", "Локальная доска для игры за обе стороны")
+        self.select = button("Select area", "Drag from one corner of the board to the opposite corner")
+        self.demo = button("Practice", "Play both sides on the built-in board")
         layout.addLayout(row(self.find, self.select, self.demo))
         card = QFrame()
         card.setObjectName("card")
@@ -92,9 +92,9 @@ class Panel(QWidget):
         body.setVerticalSpacing(4)
         self.preview = QLabel()
         self.preview.setFixedSize(128, 128)
-        self.preview.setToolTip("Так программа видит расстановку фигур")
+        self.preview.setToolTip("Check that the pieces match the board on your screen")
         body.addWidget(self.preview, 0, 0, 4, 1)
-        self.caption = label("ЛУЧШИЕ ХОДЫ", "kicker")
+        self.caption = label("TOP MOVES", "kicker")
         body.addWidget(self.caption, 0, 1, 1, 2)
         self.moves = []
         self.scores = []
@@ -110,34 +110,34 @@ class Panel(QWidget):
             self.scores.append(score)
         body.setColumnStretch(1, 1)
         self.detail = label("", "sub")
-        self.detail.setToolTip("Плюс означает преимущество ходящей стороны. М означает мат.")
+        self.detail.setToolTip("A positive score favors the side to move. M indicates a forced mate.")
         body.addWidget(self.detail, 4, 0, 1, 3)
         layout.addWidget(card)
         self.clear_moves()
-        self.white = button("Белых", "Синхронизировать позицию. Сейчас ход белых.")
-        self.black = button("Чёрных", "Синхронизировать позицию. Сейчас ход чёрных.")
-        self.flip = button("Белые снизу  ↕", "Повернуть распознавание на 180°")
+        self.white = button("White", "Set White as the side to move")
+        self.black = button("Black", "Set Black as the side to move")
+        self.flip = button("White at bottom  ↕", "Flip the board orientation")
         self.show_board(None, False)
-        layout.addLayout(row(QLabel("Ход"), self.white, self.black, None, self.flip))
-        self.learn = button("Запомнить фигуры на старте",
-                            "Поставьте все фигуры на исходные поля, выберите ориентацию и нажмите")
+        layout.addLayout(row(QLabel("To move"), self.white, self.black, None, self.flip))
+        self.learn = button("Calibrate pieces",
+                            "Set up the starting position and check the orientation before calibrating")
         self.learn.setEnabled(False)
-        self.fen = button("FEN", "Указать точную позицию, рокировки и взятие на проходе")
+        self.fen = button("FEN", "Set the position, side to move, castling rights and en passant target")
         layout.addLayout(row(self.learn, self.fen))
         line = QFrame()
         line.setObjectName("line")
         layout.addWidget(line)
         self.speed = QComboBox()
         self.speed.setFixedWidth(77)
-        for value, seconds in (("0,3 с", 0.3), ("1 с", 1.0), ("3 с", 3.0)):
+        for value, seconds in (("0.3 s", 0.3), ("1 s", 1.0), ("3 s", 3.0)):
             self.speed.addItem(value, seconds)
         self.speed.setCurrentIndex(1)
         self.arrows = QComboBox()
         self.arrows.setFixedWidth(101)
-        for name, count in (("Лучшая", 1), ("Все три", 3), ("Скрыть", 0)):
+        for name, count in (("Best only", 1), ("Top 3", 3), ("Off", 0)):
             self.arrows.addItem(name, count)
-        layout.addLayout(row(QLabel("Анализ"), self.speed, None, QLabel("Стрелки"), self.arrows))
-        self.footer = label("Stockfish 19    •    Локальный анализ", "sub")
+        layout.addLayout(row(QLabel("Analysis"), self.speed, None, QLabel("Arrows"), self.arrows))
+        self.footer = label("Stockfish 19    •    Local analysis", "sub")
         layout.addWidget(self.footer)
         self.mark_turn(None)
         self.setFixedHeight(self.sizeHint().height())
@@ -160,14 +160,14 @@ class Panel(QWidget):
                                                   Qt.TransformationMode.SmoothTransformation)
         self.preview.setPixmap(pixmap)
         self.preview.setEnabled(cells is not None)
-        self.flip.setText("Чёрные снизу  ↕" if flipped else "Белые снизу  ↕")
+        self.flip.setText("Black at bottom  ↕" if flipped else "White at bottom  ↕")
 
     def clear_moves(self):
         for move, score in zip(self.moves, self.scores):
             move.setText("—")
             move.setToolTip("")
             score.clear()
-        self.detail.setText("Оценка даётся со стороны того, кто ходит.")
+        self.detail.setText("Positive scores favor the side to move.")
 
     def show_moves(self, suggestions, turn):
         self.clear_moves()
@@ -175,6 +175,6 @@ class Panel(QWidget):
             self.moves[i].setText(item.coordinates)
             self.moves[i].setToolTip(item.san)
             self.scores[i].setText(item.score)
-        side = "белых" if turn else "чёрных"
+        side = "White" if turn else "Black"
         best = suggestions[0]
-        self.detail.setText(f"{best.san}   •   Оценка за {side}   •   Глубина {best.depth}")
+        self.detail.setText(f"{best.san}   •   Score for {side}   •   Depth {best.depth}")

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 def report(error_type, error, tb):
     traceback.print_exception(error_type, error, tb)
-    QMessageBox.critical(None, "Шахматный оверлей", f"Ошибка приложения. {error}")
+    QMessageBox.critical(None, "Chess Overlay", f"Application error. {error}")
 
 
 def main():

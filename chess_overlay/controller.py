@@ -52,14 +52,16 @@ class Overlay(Panel):
     def controls(self):
         active = self.area is not None
         self.pause.setEnabled(active)
-        self.pause.setText("Продолжить" if self.paused else "Пауза")
+        self.pause.setText("Resume" if self.paused else "Pause")
+        self.pause.setToolTip("Resume screen capture and analysis" if self.paused else
+                              "Pause screen capture and hide the arrows")
         self.learn.setEnabled(active and not self.paused and not self.training)
         self.white.setEnabled(self.cells is not None and not self.paused)
         self.black.setEnabled(self.cells is not None and not self.paused)
         self.fen.setEnabled(not self.training and not self.paused)
         self.flip.setEnabled(not self.paused)
-        self.footer.setText(f"Stockfish 19    •    {self.area.size} × {self.area.size} пикс."
-                            if active else "Stockfish 19    •    Локальный анализ")
+        self.footer.setText(f"Stockfish 19    •    {self.area.size} × {self.area.size} px"
+                            if active else "Stockfish 19    •    Local analysis")
 
     def invalidate(self):
         self.layer.hide()
@@ -89,7 +91,7 @@ class Overlay(Panel):
 
     def search(self):
         self.detach()
-        self.message("Ищу доску на всех мониторах…")
+        self.message("Looking for a board on all monitors…")
         self.mode = "locate"
         self.vision_job = self.vision_pool.submit(locate)
 
@@ -116,7 +118,7 @@ class Overlay(Panel):
         elif self.area is not None and not self.paused:
             self.attach(self.area, self.training, first=False)
         else:
-            self.message("Выделение отменено.")
+            self.message("Selection canceled.")
 
     def attach(self, area: Area, training=False, first=True):
         self.area = area
@@ -125,7 +127,7 @@ class Overlay(Panel):
         self.suspend()
         self.mode = "first" if first else "scan"
         self.next_read = monotonic() + 0.16
-        self.message("Проверяю расстановку фигур…")
+        self.message("Reading the pieces on the board…")
         self.move_aside()
 
     def move_aside(self):
@@ -157,13 +159,13 @@ class Overlay(Panel):
         else:
             self.paused = True
             self.suspend()
-            self.message("Пауза. Захват экрана остановлен.")
+            self.message("Screen capture is paused.")
 
     def calibrate(self):
         self.suspend()
         self.mode = "learn"
         self.next_read = monotonic() + 0.12
-        self.message("Запоминаю фигуры в начальной позиции…")
+        self.message("Learning the pieces from the starting position…")
 
     def rotate(self):
         self.flipped = not self.flipped
@@ -208,26 +210,26 @@ class Overlay(Panel):
         if self.training and not self.paused:
             if self.practice.isMinimized():
                 self.suspend()
-                self.message("Разверните тренировочную доску.")
+                self.message("Restore the practice board to continue.")
             elif self.area != self.practice.view.area() or self.cells is None:
                 self.attach(self.practice.view.area(), training=True, first=False)
 
     def close_practice(self):
         if self.training:
             self.detach()
-            self.message("Тренировка завершена. Можно выбрать доску на экране.")
+            self.message("Practice finished. You can now select a board on your screen.")
         self.practice.deleteLater()
         self.practice = None
 
     def set_fen(self):
         initial = self.current.fen(en_passant="fen") if self.current else ""
         dialog = QInputDialog(self)
-        dialog.setWindowTitle("Уточнить позицию")
-        dialog.setLabelText("FEN с очередью хода, рокировками и взятием на проходе")
+        dialog.setWindowTitle("Set position from FEN")
+        dialog.setLabelText("Enter a FEN with the side to move, castling rights and en passant target.")
         dialog.setTextValue(initial)
         dialog.resize(540, 130)
-        dialog.setOkButtonText("Применить")
-        dialog.setCancelButtonText("Отмена")
+        dialog.setOkButtonText("Apply")
+        dialog.setCancelButtonText("Cancel")
         # A modal dialog may partially cover the board. Do not feed it to vision.
         running = self.timer.isActive()
         self.timer.stop()
@@ -243,9 +245,9 @@ class Overlay(Panel):
             board = tracker.set_fen(dialog.textValue().strip())
             placement = cells_from_board(board)
             if self.area and self.cells != placement:
-                raise ValueError("Расстановка не совпадает с доской. Проверьте фигуры и поворот.")
+                raise ValueError("The FEN does not match the board. Check the pieces and orientation.")
         except ValueError as exc:
-            QMessageBox.warning(self, "Проверьте FEN", str(exc))
+            QMessageBox.warning(self, "Check the FEN", str(exc))
             return
         if self.area is None:
             self.suspend()
@@ -278,20 +280,20 @@ class Overlay(Panel):
                 self.message(str(exc), "warn")
             except Exception as exc:
                 self.detach()
-                self.message(f"Ошибка захвата. {exc}", "warn")
+                self.message(f"Screen capture failed. {exc}", "warn")
         if self.engine_job is not None and self.engine_job.done():
             job = self.engine_job
             self.engine_job = None
             try:
                 self.moves_now = job.result()
                 if not self.moves_now:
-                    raise RuntimeError("Нет вариантов. Попробуйте увеличить время анализа.")
+                    raise RuntimeError("No moves found. Try a longer analysis time.")
                 self.show_moves(self.moves_now, self.current.turn)
-                side = "белых" if self.current.turn else "чёрных"
-                self.message(f"Ход {side}. Лучший вариант — {self.moves_now[0].coordinates}.", "good")
+                side = "White" if self.current.turn else "Black"
+                self.message(f"{side} to move. Stockfish recommends {self.moves_now[0].coordinates}.", "good")
                 self.draw()
             except Exception as exc:
-                self.message(f"Ошибка анализа. {exc}", "warn")
+                self.message(f"Analysis failed. {exc}", "warn")
         if self.area and not self.paused and self.vision_job is None and monotonic() >= self.next_read:
             self.next_read = monotonic() + 0.20
             self.vision_job = self.vision_pool.submit(
@@ -311,14 +313,14 @@ class Overlay(Panel):
         if reading.confidence < MIN_CONFIDENCE or reading.cells == "." * 64:
             if self.cells is not None or self.pending is not None:
                 self.suspend()
-            self.message("Не все фигуры видны. Проверьте границы доски или запомните стартовую расстановку.", "warn")
+            self.message("Some pieces are unclear. Check the board edges or calibrate the pieces.", "warn")
             return
         # Reject animation frames and immediately remove recommendations for a
         # previous position. Two matching reads are needed before new analysis.
         if reading.cells != self.pending:
             self.suspend()
             self.pending = reading.cells
-            self.message("Проверяю позицию…")
+            self.message("Checking the position…")
         elif reading.cells != self.cells:
             self.cells = reading.cells
             self.show_board(self.cells, self.flipped)
@@ -347,12 +349,12 @@ class Overlay(Panel):
         self.clear_moves()
         if self.current.is_game_over():
             if self.current.is_checkmate():
-                winner = "чёрные" if self.current.turn else "белые"
-                self.message(f"Мат. Победили {winner}.", "good")
+                winner = "Black" if self.current.turn else "White"
+                self.message(f"Checkmate. {winner} wins.", "good")
             else:
-                self.message("Пат." if self.current.is_stalemate() else "Ничья.", "good")
+                self.message("Stalemate." if self.current.is_stalemate() else "Draw.", "good")
             return
-        self.message("Stockfish сравнивает варианты…")
+        self.message("Stockfish is analyzing the position…")
         self.engine_job = self.engine_pool.submit(
             self.engine.analyse, self.current.copy(), self.speed.currentData())
 
@@ -361,7 +363,7 @@ class Overlay(Panel):
             return
         moves = [item.move for item in self.moves_now[:self.arrows.currentData()]]
         if not self.layer.display(self.area, self.flipped, moves):
-            self.message("Windows не исключила стрелки из захвата. Подсказки остаются в панели.", "warn")
+            self.message("Windows can’t exclude arrows from capture. See the moves in the panel.", "warn")
 
     def showEvent(self, _event):
         exclude_from_capture(self)

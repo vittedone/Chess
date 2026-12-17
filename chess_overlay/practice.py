@@ -50,9 +50,8 @@ class BoardView(QWidget):
         if moves and not self.board.is_game_over():
             move = moves[0]
             if len(moves) > 1:
-                names = {5: "Ферзь", 4: "Ладья", 3: "Слон", 2: "Конь"}
-                options = [names[m.promotion] for m in moves]
-                name, ok = QInputDialog.getItem(self, "Превращение", "Фигура", options, 0, False)
+                options = [chess.piece_name(m.promotion).capitalize() for m in moves]
+                name, ok = QInputDialog.getItem(self, "Pawn promotion", "Promote to", options, 0, False)
                 if not ok:
                     return
                 move = moves[options.index(name)]
@@ -73,12 +72,12 @@ class Practice(QWidget):
 
     def __init__(self, side: int):
         super().__init__(None, Qt.WindowType.WindowStaysOnTopHint)
-        self.setWindowTitle("Тренировочная доска")
+        self.setWindowTitle("Practice board")
         self.view = BoardView(side)
         self.status = QLabel()
-        self.undo = QPushButton("Отменить ход")
+        self.undo = QPushButton("Undo move")
         self.undo.clicked.connect(self.take_back)
-        start = QPushButton("Сначала")
+        start = QPushButton("Restart")
         start.clicked.connect(self.restart)
         controls = QHBoxLayout()
         controls.addWidget(self.status, 1)
@@ -109,9 +108,9 @@ class Practice(QWidget):
     def refresh(self):
         board = self.view.board
         self.undo.setEnabled(bool(board.move_stack))
-        status = "Ход белых" if board.turn else "Ход чёрных"
+        status = "White to move" if board.turn else "Black to move"
         if board.is_game_over():
-            status = "Мат" if board.is_checkmate() else "Ничья"
+            status = "Checkmate" if board.is_checkmate() else "Draw"
         self.status.setText(status)
         self.view.update()
 
